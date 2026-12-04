@@ -28,8 +28,10 @@ jobs:
           mv fetch_doc/*.py .
           zip -x 'fetch_doc*' '*.pyc' -r ../lambda.zip .
       - name: encode credentials
+        env:
+          GOOGLE_SERVICE_ACCOUNT_CREDENTIALS: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_CREDENTIALS }}
         run: |
-          echo GOOGLE_CREDENTIALS_JSON=$(base64 -w 0 fetch_doc/credentials.json) >> $GITHUB_ENV
+          echo GOOGLE_CREDENTIALS_JSON=$(echo $GOOGLE_SERVICE_ACCOUNT_CREDENTIALS | base64 -w 0) >> $GITHUB_ENV
       - name: cred
         uses: aws-actions/configure-aws-credentials@v4
         with:
