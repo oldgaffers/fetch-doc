@@ -8,6 +8,8 @@ on:
   push:
     branches:
       - main
+env:
+  GOOGLE_DRIVE_FOLDER_ID: 1D8EXsnOcCL2t0zrxW96cB6c_MNxSURt3
 jobs:
   deploy_source:
     name: deploy lambda from source
@@ -18,14 +20,16 @@ jobs:
       - name: install uv
         uses: astral-sh/setup-uv@v6
         with:
-          python-version: '3.13'
+          python-version: '3.15
       - name: package
         run: |
           uv pip install --target dist .
           cd dist
           mv fetch_doc/*.py .
-          mv fetch_doc/*.json .
-          zip -x 'fetch_doc*' '*.pyc' -r ../lambda.zip . 
+          zip -x 'fetch_doc*' '*.pyc' -r ../lambda.zip .
+      - name: encode credentials
+        run: |
+          echo GOOGLE_CREDENTIALS_JSON=$(base64 -w 0 fetch_doc/credentials.json) >> $GITHUB_ENV
       - name: cred
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -34,3 +38,9 @@ jobs:
       - name: deploy
         run: |
           aws lambda update-function-code --function-name fetch-doc --zip-file fileb://lambda.zip
+          aws lambda wait function-updated --function-name fetch-doc
+          aws lambda update-function-configuration --function-name fetch-doc \
+          --environment Variables="{\
+            GOOGLE_DRIVE_FOLDER_ID=$GOOGLE_DRIVE_FOLDER_ID,\
+            GOOGLE_CREDENTIALS_JSON=$GOOGLE_CREDENTIALS_JSON
+            }"
